@@ -1,0 +1,6 @@
+ollama
+pydantic
+pandas
+matplotlib
+python-dotenv
+tiktoken

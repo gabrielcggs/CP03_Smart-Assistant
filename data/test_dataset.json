@@ -1,0 +1,18 @@
+[
+    {
+        "texto": "Meu carregador parou de funcionar",
+        "tipo_esperado": "reclamacao"
+    },
+    {
+        "texto": "Como carregar meu carro elétrico?",
+        "tipo_esperado": "duvida"
+    },
+    {
+        "texto": "Excelente atendimento",
+        "tipo_esperado": "elogio"
+    },
+    {
+        "texto": "Vocês deveriam adicionar pix",
+        "tipo_esperado": "sugestao"
+    }
+]
