@@ -15,6 +15,10 @@ from src.schemas import (
     RespostaSchema
 )
 
+# TRUE = mostra logs
+# FALSE = modo apresentação
+DEBUG = False
+
 
 class AssistantChain:
 
@@ -26,7 +30,8 @@ class AssistantChain:
 
         resposta = gerar_resposta(prompt)
 
-        print("\nDEBUG CLASSIFICACAO:", resposta)
+        if DEBUG:
+            print("\nDEBUG CLASSIFICACAO:", resposta)
 
         # fallback padrão
         dados = {
@@ -40,25 +45,24 @@ class AssistantChain:
             inicio = resposta.find("{")
             fim = resposta.rfind("}") + 1
 
-            # verifica se encontrou JSON válido
             if inicio != -1 and fim != 0:
 
                 json_texto = resposta[inicio:fim]
 
-                # tenta converter
                 dados_convertidos = json.loads(json_texto)
 
-                # verifica campos obrigatórios
                 if (
-                        "tipo" in dados_convertidos and
-                        "urgencia" in dados_convertidos and
-                        "tema" in dados_convertidos
+                    "tipo" in dados_convertidos and
+                    "urgencia" in dados_convertidos and
+                    "tema" in dados_convertidos
                 ):
+
                     dados = dados_convertidos
 
         except Exception as erro:
 
-            print("ERRO CLASSIFICACAO:", erro)
+            if DEBUG:
+                print("ERRO CLASSIFICACAO:", erro)
 
         return ClassificacaoSchema(**dados)
 
@@ -76,7 +80,8 @@ class AssistantChain:
 
             resposta = gerar_resposta(prompt)
 
-            print("\nDEBUG RECLAMACAO:", resposta)
+            if DEBUG:
+                print("\nDEBUG RECLAMACAO:", resposta)
 
             try:
 
@@ -89,7 +94,8 @@ class AssistantChain:
 
             except Exception as erro:
 
-                print("ERRO RECLAMACAO:", erro)
+                if DEBUG:
+                    print("ERRO RECLAMACAO:", erro)
 
                 dados = {
                     "problema": texto
@@ -97,7 +103,11 @@ class AssistantChain:
 
             return ProcessamentoSchema(
                 dados_extraidos=dados,
-                analise="Problema identificado no carregador",
+                analise=(
+                    "Foi identificado um problema no carregador. "
+                    "Recomendamos verificar conexão elétrica, cabo "
+                    "e reiniciar o equipamento."
+                ),
                 sentimento="negativo"
             )
 
@@ -113,26 +123,36 @@ class AssistantChain:
 
             resposta = gerar_resposta(prompt)
 
-            print("\nDEBUG DUVIDA:", resposta)
+            if DEBUG:
+                print("\nDEBUG DUVIDA:", resposta)
 
-            # Caso a IA retorne vazio
-            if not resposta or resposta.strip() == "":
+            texto_lower = texto.lower()
 
-                texto_lower = texto.lower()
+            # fallback se resposta ruim
+            if (
+                not resposta or
+                resposta.strip() == "" or
+                len(resposta.strip()) < 20 or
+                resposta.strip().endswith("(")
+            ):
 
-                # Respostas automáticas simples
-                if "custo" in texto_lower or "carregamento" in texto_lower:
+                if (
+                    "custo" in texto_lower or
+                    "preço" in texto_lower or
+                    "carregamento" in texto_lower
+                ):
 
                     resposta = (
                         "O custo médio de 1 hora de carregamento "
-                        "varia entre R$ 8 e R$ 25 dependendo "
-                        "da potência do carregador e da tarifa de energia."
+                        "varia entre R$ 5 e R$ 20, dependendo "
+                        "da potência do carregador e da tarifa "
+                        "de energia da região."
                     )
 
                 elif "tempo" in texto_lower:
 
                     resposta = (
-                        "O tempo de carregamento depende do modelo "
+                        "O tempo de carregamento depende da bateria "
                         "do veículo e da potência do carregador."
                     )
 
@@ -142,6 +162,9 @@ class AssistantChain:
                         "Não foi possível gerar uma resposta detalhada "
                         "no momento."
                     )
+
+            # limita tamanho da resposta
+            resposta = resposta[:300]
 
             return ProcessamentoSchema(
                 dados_extraidos={
@@ -163,13 +186,14 @@ class AssistantChain:
 
             resposta = gerar_resposta(prompt)
 
-            print("\nDEBUG ELOGIO:", resposta)
+            if DEBUG:
+                print("\nDEBUG ELOGIO:", resposta)
 
             if not resposta or resposta.strip() == "":
 
                 resposta = (
-                    "Agradecemos pelo feedback positivo sobre "
-                    "o sistema ChargeGrid."
+                    "Agradecemos pelo feedback positivo "
+                    "sobre o sistema ChargeGrid."
                 )
 
             return ProcessamentoSchema(
@@ -195,8 +219,6 @@ class AssistantChain:
             )
 
     def etapa3_responder(self, processamento):
-
-        # Define ação baseada no sentimento
 
         if processamento.sentimento == "negativo":
 

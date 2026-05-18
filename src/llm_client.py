@@ -27,7 +27,7 @@ def gerar_resposta(prompt):
                 }
             ],
             options={
-                "num_predict": 200,
+                "num_predict": 150,
                 "temperature": 0.2
             },
             stream=False
